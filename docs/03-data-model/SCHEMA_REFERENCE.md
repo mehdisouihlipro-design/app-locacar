@@ -335,6 +335,9 @@ CREATE TABLE IF NOT EXISTS invoices (
 - `lines`: tableau JSON des lignes de facture, chaque élément = `{ contractId, carPlate, designation, amountOriginal, currency, amountHt, vatAmount, dailyTaxAmount, days, periodStart, periodEnd, lineTtc }`. Une facture créée avant cette fonctionnalité (ou facture mono-ligne classique) a `lines = []` ; le PDF retombe alors sur les champs `contract_id`/`amount_ht`/`rental_days`/`period_start`/`period_end` au niveau facture.
 - `rib`/`rib_label` (BR22, implémenté Phase 1A) : copie figée du RIB choisi (`settings.company_rib`/`company_rib_label` ou `company_rib_2`/`company_rib_2_label`) au moment de la création de la facture, imprimée dans le PDF ; non affectée par une modification ultérieure des paramètres.
 - `created_by`/`updated_by` (BR23, implémenté Phase 1A) : piste d'audit, voir section "Colonnes d'audit" ci-dessous.
+- `invoice_date` (migration 031) : date de facture = jour de génération de la facture (date locale du clic, envoyée par le client ; à défaut date du serveur), **modifiable** depuis l'entête de la facture. Distincte de `due_date` (échéance) et de `period_start`/`period_end` (période de location facturée). `NULL` sur les factures antérieures à la migration : la grille affiche "-" et le PDF replie sur `due_date`.
+
+> **✅ Migration 031** : `ALTER TABLE invoices ADD COLUMN IF NOT EXISTS invoice_date DATE;` — à exécuter dans Supabase SQL Editor (`src/backend/migrations/031_invoices_invoice_date.sql`).
 
 ### PAYMENTS
 Records individual payment transactions.

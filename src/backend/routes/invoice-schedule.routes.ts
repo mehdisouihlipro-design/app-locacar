@@ -122,6 +122,11 @@ router.post('/:id/generate', async (req: AuthRequest, res: Response) => {
 
     const invoiceId = `FAC-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
+    // Date de facture = jour de la génération. Le client envoie sa date locale (évite le
+    // décalage UTC près de minuit) ; à défaut, date du serveur.
+    const requestedDate = typeof req.body?.invoice_date === 'string' ? req.body.invoice_date : '';
+    const invoiceDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : new Date().toISOString().slice(0, 10);
+
     // Attribuer le numéro de facture via la souche configurée. Ne JAMAIS avaler l'erreur
     // ici : sans ça, un échec silencieux laissait invoiceNumber à null et la facture se
     // créait quand même avec son id interne aléatoire ("FAC-XXXXX") affiché à la place
@@ -148,6 +153,7 @@ router.post('/:id/generate', async (req: AuthRequest, res: Response) => {
       paid_amount_tnd: 0,
       due_amount_tnd: amountTtc,
       due_date: entry.scheduled_date,
+      invoice_date: invoiceDate,
       status: 'brouillon',
       invoice_number: invoiceNumber,
       schedule_id: entry.id,

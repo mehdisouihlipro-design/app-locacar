@@ -2030,6 +2030,10 @@
             </select>
           </div>
           <div>
+            <label>Date de facture</label>
+            <input id="invoiceDate" type="date" />
+          </div>
+          <div>
             <label>Date d'echeance</label>
             <input id="invoiceDueDate" type="date" />
           </div>
@@ -2086,6 +2090,7 @@
             <th data-col="contractId">Contrat</th>
             <th data-col="customerName">Client</th>
             <th data-col="lignes">Lignes</th>
+            <th data-col="invoiceDate">Date facture</th>
             <th data-col="dueDate">Echeance</th>
             <th data-col="amountTnd">Total (TND)</th>
             <th data-col="paidAmountTnd">Paye (TND)</th>
@@ -6142,7 +6147,7 @@
         amountOriginal: i.amount_original || 0, currency: i.currency || "TND",
         amountTnd: i.amount_tnd || 0, paidAmountTnd: i.paid_amount_tnd || 0,
         dueAmountTnd: i.due_amount_tnd || 0, label: i.label || "",
-        dueDate: i.due_date || "", status: i.status || "en_attente",
+        dueDate: i.due_date || "", invoiceDate: i.invoice_date || "", status: i.status || "en_attente",
         invoiceNumber: i.invoice_number || null, scheduleId: i.schedule_id || null,
         reminderCount: i.reminder_count || 0,
         amountHt: i.amount_ht || 0, vatAmount: i.vat_amount || 0,
@@ -6543,6 +6548,7 @@
         const label = byId("invoiceLabel").value.trim() || "Facture manuelle";
         const currency = byId("invoiceCurrency").value || "TND";
         const dueDate = byId("invoiceDueDate").value || addDaysToIsoDate(today, 7);
+        const invoiceDate = byId("invoiceDate").value || todayLocalIso();
         const ribChoice = byId("invoiceRib") ? byId("invoiceRib").value : "1";
         const rib = ribChoice === "2" ? state.settings.companyRib2 : state.settings.companyRib;
         const ribLabel = ribChoice === "2" ? (state.settings.companyRib2Label || "RIB 2") : (state.settings.companyRibLabel || "RIB");
@@ -6630,6 +6636,7 @@
           due_amount_tnd: totalTnd,
           label,
           due_date: dueDate,
+          invoice_date: invoiceDate,
           // Pas de brouillon ici : ce formulaire n'a pas de bouton de confirmation dédié,
           // le numéro de souche doit être attribué directement à la création (le backend
           // POST /invoices le génère maintenant atomiquement quand aucun n'est fourni et
@@ -6681,6 +6688,7 @@
           dueAmountTnd: totalTnd,
           label,
           dueDate,
+          invoiceDate,
           status: "en_attente",
           invoiceNumber,
           lastReminderAt: "",
@@ -7108,7 +7116,7 @@
       <td style="vertical-align:top;text-align:right;">
         <h2 style="font-size:14px;color:#1540c8;">FACTURE</h2>
         <p style="font-size:10px;margin-top:3px;">N&deg; <strong>${safe(invoice.invoiceNumber || invoice.id)}</strong></p>
-        <p style="font-size:10px;">Date&nbsp;: <strong>${fmtDate(invoice.dueDate) || fmtDate(new Date().toISOString().slice(0, 10))}</strong></p>
+        <p style="font-size:10px;">Date&nbsp;: <strong>${fmtDate(invoice.invoiceDate) || fmtDate(invoice.dueDate) || fmtDate(todayLocalIso())}</strong></p>
       </td>
     </tr>
   </table>
@@ -8188,6 +8196,7 @@ ${mainPagesHtml}
             byId("invoiceCustomer").value = "";
             byId("invoiceLabel").value = "Facture manuelle";
             byId("invoiceCurrency").value = "TND";
+            byId("invoiceDate").value = todayLocalIso();
             byId("invoiceDueDate").value = addDaysToIsoDate(today, 7);
             if (byId("invoiceLinesDailyTaxLabel")) byId("invoiceLinesDailyTaxLabel").textContent = Number(state.settings.dailyTaxTnd || 0);
             resetInvoiceLinesForm();
@@ -9267,7 +9276,7 @@ ${mainPagesHtml}
         amount_original: c.amountOriginal || 0, currency: c.currency || "TND",
         amount_tnd: c.amountTnd || 0, paid_amount_tnd: c.paidAmountTnd || 0,
         due_amount_tnd: c.dueAmountTnd || 0,
-        label: c.label || "", due_date: c.dueDate || today,
+        label: c.label || "", due_date: c.dueDate || today, invoice_date: c.invoiceDate || null,
         status: c.status || "en_attente",
         reminder_count: c.reminderCount || 0,
         amount_ht: c.amountHt || 0, vat_amount: c.vatAmount || 0,
@@ -9579,7 +9588,7 @@ ${mainPagesHtml}
         amount_original: c.amountOriginal || 0, currency: c.currency || "TND",
         amount_tnd: c.amountTnd || 0, paid_amount_tnd: c.paidAmountTnd || 0,
         due_amount_tnd: c.dueAmountTnd || 0,
-        label: c.label || "", due_date: c.dueDate || today,
+        label: c.label || "", due_date: c.dueDate || today, invoice_date: c.invoiceDate || null,
         status: c.status || "en_attente",
         reminder_count: c.reminderCount || 0,
         amount_ht: c.amountHt || 0, vat_amount: c.vatAmount || 0,
@@ -12273,6 +12282,7 @@ ${mainPagesHtml}
         { key: "contractId",   label: "Contrat",       render: i => { const _c = state.contracts.find(c => c.id === i.contractId); return safe(_c ? (_c.contractNumber || _c.id) : (i.contractId || "-")); } },
         { key: "customerName", label: "Client",        render: i => safe(i.customerName || "-") },
         { key: "lignes",       label: "Lignes",        render: () => "—" },
+        { key: "invoiceDate",  label: "Date facture",  render: i => fmtDate(i.invoiceDate) || "-" },
         { key: "dueDate",      label: "Échéance",      render: i => safe(i.dueDate || "-") },
         { key: "amountTnd",    label: "Total (TND)",   render: i => `${Number(i.amountTnd||0).toLocaleString("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3})} TND` },
         { key: "paidAmountTnd",label: "Payé (TND)",    render: i => `${Number(i.paidAmountTnd||0).toLocaleString("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3})} TND` },
@@ -12292,7 +12302,7 @@ ${mainPagesHtml}
       vignettes:        ["carPlate", "fiscalYear", "amountOriginal", "dueDate", "status"],
       contracts:        ["id", "type", "customerName", "periodStart", "periodEnd", "totalTnd", "status"],
       quotes:           ["id", "customerName", "periodStart", "periodEnd", "totalAmountTtc", "status"],
-      invoices:         ["id", "contractId", "customerName", "dueDate", "amountTnd", "dueAmountTnd", "status"],
+      invoices:         ["id", "contractId", "customerName", "invoiceDate", "dueDate", "amountTnd", "dueAmountTnd", "status"],
     };
 
     function getColPrefs(entity) {
@@ -14255,6 +14265,7 @@ ${mainPagesHtml}
           <div><span class="label-small">Client</span><div style="font-weight:600;">${safe(invoice.customerName || "-")}</div></div>
           <div><span class="label-small">Contrat</span><div>${safe(_invContractLabel)}</div></div>
           <div><span class="label-small">Libelle</span><div>${safe(invoice.label || "-")}</div></div>
+          <div><span class="label-small">Date de facture</span><div>${invoice.invoiceDate ? fmtDate(invoice.invoiceDate) : "-"}</div></div>
           <div><span class="label-small">Echeance</span><div>${safe(invoice.dueDate || "-")}</div></div>
           <div><span class="label-small">Statut</span><div>${statusLabel}</div></div>
           <div><span class="label-small">Total HT</span><div style="font-weight:600;">${formatTnd(invoice.amountHt || 0)}</div></div>
@@ -14276,6 +14287,7 @@ ${mainPagesHtml}
           <div><span class="label-small">Client</span><div style="color:var(--muted);">${safe(invoice.customerName || "-")}</div></div>
           <div><span class="label-small">Contrat</span><div style="color:var(--muted);">${safe(_invContractLabel)}</div></div>
           <div><span class="label-small">Libelle</span><input id="ieELabel" style="width:100%;" value="${safe(invoice.label || "")}" /></div>
+          <div><span class="label-small">Date de facture</span><input id="ieEInvoiceDate" type="date" style="width:100%;" value="${safe(invoice.invoiceDate || "")}" /></div>
           <div><span class="label-small">Echeance</span><input id="ieEDueDate" type="date" style="width:100%;" value="${safe(invoice.dueDate || "")}" /></div>
           <div><span class="label-small">Statut</span>
             <select id="ieEStatus" style="width:100%;">
@@ -14292,16 +14304,17 @@ ${mainPagesHtml}
         editBtn.onclick = async () => {
           const label = byId("ieELabel").value.trim();
           const dueDate = byId("ieEDueDate").value;
+          const invoiceDate = byId("ieEInvoiceDate").value;
           const status = byId("ieEStatus").value;
           const ribVal = byId("ieERib").value;
           const ribOpt = ribOpts.find(o => o.value === ribVal);
           const ribLabel = ribOpt ? ribOpt.label.split(" - ")[0] : "";
           const st = byId("ieHdrSaveStatus");
           st.textContent = "Enregistrement..."; st.style.color = "#0369a1";
-          const res = await apiPutWithError(`/invoices/${invoiceId}`, { label, due_date: dueDate, status, rib: ribVal, rib_label: ribLabel });
+          const res = await apiPutWithError(`/invoices/${invoiceId}`, { label, due_date: dueDate, invoice_date: invoiceDate || null, status, rib: ribVal, rib_label: ribLabel });
           if (res.ok) {
             const idx = state.invoices.findIndex(i => String(i.id) === String(invoiceId));
-            if (idx >= 0) Object.assign(state.invoices[idx], { label, dueDate, status, rib: ribVal, ribLabel });
+            if (idx >= 0) Object.assign(state.invoices[idx], { label, dueDate, invoiceDate: invoiceDate || "", status, rib: ribVal, ribLabel });
             renderInvoiceDetailHeader(invoiceId, false);
             renderInvoices();
           } else {
@@ -15027,6 +15040,7 @@ ${mainPagesHtml}
       { key: "contractId" },
       { key: "customerName" },
       { key: "lignes", sortType: "number", accessor: (i) => (i.lines || []).length },
+      { key: "invoiceDate", sortType: "date" },
       { key: "dueDate", sortType: "date" },
       { key: "amountTnd", sortType: "number" },
       { key: "paidAmountTnd", sortType: "number" },
@@ -15072,6 +15086,7 @@ ${mainPagesHtml}
           <td data-col="contractId"><a class="xref" data-goto-tab="contracts" data-goto-query="${safe(invoice.contractId)}">${safe((() => { const _c = state.contracts.find(c => c.id === invoice.contractId); return _c ? (_c.contractNumber || _c.id) : (invoice.contractId || "-"); })())}</a></td>
           <td data-col="customerName"><a class="xref" data-goto-tab="customers" data-goto-query="${safe(invoice.customerName)}">${safe(invoice.customerName || "-")}</a></td>
           <td data-col="lignes"><a href="#" class="badge-lignes" data-open-invoice="${safe(invoice.id)}">${lineCount} ligne${lineCount !== 1 ? "s" : ""}</a></td>
+          <td data-col="invoiceDate">${fmtDate(invoice.invoiceDate) || "-"}</td>
           <td data-col="dueDate">${fmtDate(invoice.dueDate) || "-"}</td>
           <td data-col="amountTnd">${Number(invoice.amountTnd).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} TND</td>
           <td data-col="paidAmountTnd">${Number(invoice.paidAmountTnd || 0).toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} TND</td>
@@ -16331,7 +16346,7 @@ ${mainPagesHtml}
       "contracts.paymentPlan": "Plan de paiement", "contracts.quoteId": "Devis",
       // Factures
       "invoices.contractId": "Contrat", "invoices.customerName": "Client",
-      "invoices.dueDate": "Date d'échéance", "invoices.currency": "Devise",
+      "invoices.dueDate": "Date d'échéance", "invoices.invoiceDate": "Date de facture", "invoices.currency": "Devise",
       "invoices.amountTnd": "Montant (TND)", "invoices.paidAmountTnd": "Payé (TND)",
       "invoices.dueAmountTnd": "Reste à payer (TND)", "invoices.rib": "RIB",
       "invoices.ribLabel": "Libellé RIB", "invoices.status": "Statut",
@@ -16449,6 +16464,7 @@ ${mainPagesHtml}
         "cars.openingCashTnd": "number",
         "cars.sitePriceDay": "number",
         "invoices.dueDate": "date",
+        "invoices.invoiceDate": "date",
         "invoices.lastReminderAt": "date",
         "contracts.endDate": "date",
         "reservations.startDate": "date",
@@ -17746,6 +17762,7 @@ ${mainPagesHtml}
       const rib = state.settings.companyRib || "";
       const ribLabel = state.settings.companyRibLabel || "RIB";
       const dueDate = addDaysToIsoDate(today, 7);
+      const invoiceDate = todayLocalIso();
       const stampDutyAmount = Number(state.settings.stampDutyTnd || 0);
 
       const lines = contractLines.map(cl => {
@@ -17795,6 +17812,7 @@ ${mainPagesHtml}
         due_amount_tnd: totalTnd,
         label: `Facture – ${contractId}`,
         due_date: dueDate,
+        invoice_date: invoiceDate,
         status: "en_attente",
         reminder_count: 0,
         rib,
@@ -17831,7 +17849,7 @@ ${mainPagesHtml}
         dailyTaxAmount: totalDailyTax, stampDutyAmount,
         rentalDays: totalDays, periodStart, periodEnd,
         lines: [], paidAmountTnd: 0, dueAmountTnd: totalTnd,
-        label: `Facture – ${contractId}`, dueDate, status: "en_attente", invoiceNumber,
+        label: `Facture – ${contractId}`, dueDate, invoiceDate, status: "en_attente", invoiceNumber,
         reminderCount: 0, rib, ribLabel,
       });
 
@@ -18064,7 +18082,7 @@ ${mainPagesHtml}
       // Empêche un double-clic (ou un clic pendant que la requête précédente est en cours)
       // de déclencher deux générations pour la même échéance.
       if (btn) { if (btn.disabled) return; btn.disabled = true; }
-      const res = await apiPostWithError(`/invoice-schedule/${scheduleId}/generate`, {});
+      const res = await apiPostWithError(`/invoice-schedule/${scheduleId}/generate`, { invoice_date: todayLocalIso() });
       if (!res.ok) {
         if (btn) btn.disabled = false;
         alert(res.errorMsg || "Erreur lors de la génération de la facture.");
@@ -18096,7 +18114,7 @@ ${mainPagesHtml}
         dailyTaxAmount: Number(i.daily_tax_amount || 0), stampDutyAmount: Number(i.stamp_duty_amount || 0),
         rentalDays: Number(i.rental_days || 0), periodStart: i.period_start || "", periodEnd: i.period_end || "",
         paidAmountTnd: Number(i.paid_amount_tnd || 0), dueAmountTnd: Number(i.due_amount_tnd || 0),
-        dueDate: i.due_date || "", status: i.status || "en_attente",
+        dueDate: i.due_date || "", invoiceDate: i.invoice_date || "", status: i.status || "en_attente",
         invoiceNumber: i.invoice_number || null, scheduleId: i.schedule_id || null,
         rib: i.rib || "", ribLabel: i.rib_label || "",
         lines: i.lines || [], reminderCount: i.reminder_count || 0,
@@ -18389,6 +18407,13 @@ ${mainPagesHtml}
 
     function uid(prefix) {
       return `${prefix}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    }
+
+    // Date du jour (fuseau local) évaluée au moment de l'appel — `today` est figé au
+    // chargement de la page et en UTC, donc faux après minuit ou après une longue session.
+    function todayLocalIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function safe(value) {

@@ -375,6 +375,21 @@
 - [ ] **Échéancier mis à jour** : après confirmation, l'entrée d'échéancier correspondante passe à `confirme`, le lien "Voir brouillon →" devient le numéro de facture cliquable
 - [ ] **Persistance** : F5 → numéro toujours présent, statut `en_attente`
 
+### UC-INV-10 : Date de facture = date de génération, modifiable
+**En tant que comptable**, je veux que la date de facture soit le jour où je génère la facture (et non la date de début de location), et pouvoir la modifier.
+
+- [ ] **Génération depuis l'échéancier** : cliquer "Générer la facture" sur une échéance dont la période commence dans le passé/futur (ex. 15/07→14/08) → la facture brouillon a `invoice_date` = **date du jour du clic** ; `due_date` et `period_start`/`period_end` restent ceux de l'échéance
+- [ ] **Création depuis un contrat** : "📄 Créer une facture" → `invoice_date` = date du jour (l'échéance reste aujourd'hui + 7 j)
+- [ ] **Facture manuelle** : "Nouvelle facture" → champ "Date de facture" pré-rempli avec la date du jour, modifiable avant "Créer facture" ; champ vidé → date du jour utilisée
+- [ ] **Modification** : "✏ Modifier entête" → modifier "Date de facture" → "✓ Enregistrer" → la vue lecture, la grille (colonne "Date facture") et le PDF affichent la nouvelle date ; modifier la date n'altère ni l'échéance ni la période de location
+- [ ] **Erreur backend** : si `PUT /invoices/:id` échoue (ex. migration 031 non appliquée → 400) → message d'erreur inline dans l'entête, l'état local n'est pas modifié
+- [ ] **PDF** : la mention "Date" en haut à droite = date de facture ; ancienne facture sans date de facture → le PDF affiche l'échéance (comportement antérieur inchangé)
+- [ ] **Colonne grille** : "⚙ Colonnes" propose "Date facture" (affichée par défaut), tri chronologique et filtre fonctionnels ; "-" pour une facture sans date
+- [ ] **Éditeur générique** (double-clic) : libellé "Date de facture" avec sélecteur de date
+- [ ] **Facture ancienne sans date** : modifier uniquement le libellé d'une ancienne facture → enregistrement OK sans être obligé de saisir une date de facture
+- [ ] **Persistance** : F5 → `invoice_date` toujours présente (vérification base)
+- [ ] **Changement de jour / fuseau** : onglet laissé ouvert depuis la veille, génération après minuit (heure locale) → date de facture = jour local courant (pas la date de chargement de la page ni la date UTC)
+
 ---
 
 ## 8. Module Paiements

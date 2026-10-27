@@ -1888,6 +1888,27 @@ Champs obligatoires : Immatriculation + Modèle. Un bouton "Annuler" ferme le fo
 
 ---
 
+### 9.37 ✅ Implémenté (2026-10) — Date de facture = date de génération, modifiable
+
+**Problème** : une facture n'avait pas de date propre. Le PDF imprimait `due_date` en tant que « Date », et pour une facture générée depuis l'échéancier `due_date` = `scheduled_date` = début de la période de location (ex. 15/07 pour la période 15/07→14/08) ; depuis « Créer une facture » d'un contrat, c'était aujourd'hui + 7 jours.
+
+**Règle métier** : la date de facture est le **jour où l'utilisateur clique** sur « Créer une facture » (contrat) ou « Générer la facture » (échéancier). Elle est **modifiable** ensuite. L'échéance (`due_date`) et la période de location (`period_start`/`period_end`) restent inchangées et indépendantes.
+
+**Implémentation** :
+- Nouvelle colonne `invoices.invoice_date` (migration `031_invoices_invoice_date.sql`, `NULL` pour les factures existantes, sans rétro-remplissage pour ne pas modifier d'anciennes factures déjà émises).
+- `POST /invoice-schedule/:id/generate` : renseigne `invoice_date` avec la date locale envoyée par le client (`invoice_date`, format `YYYY-MM-DD`), à défaut la date du serveur. `POST /invoices` : défaut = date du serveur si absente.
+- Frontend : helper `todayLocalIso()` (date locale évaluée au clic — la constante `today` est figée au chargement de la page et en UTC) utilisé par `createInvoiceFromContract`, `generateInvoiceFromSchedule` et le formulaire « Nouvelle facture » (champ « Date de facture », pré-rempli).
+- Entête de facture : « Date de facture » en lecture et en édition (facultative : vide = ancien comportement) ; grille Factures : colonne « Date facture » (sélecteur de colonnes, affichée par défaut avant « Échéance », triable) ; éditeur générique : libellé « Date de facture », contrôle date ; `mapInvoiceToApi` / `syncStateToAPI` / chargement API mis à jour.
+- PDF facture : « Date » = `invoiceDate` → à défaut `dueDate` (anciennes factures) → à défaut date du jour.
+
+**Fichiers modifiés** :
+- `src/backend/migrations/031_invoices_invoice_date.sql`
+- `src/backend/routes/invoice-schedule.routes.ts`, `src/backend/routes/invoices.routes.ts`
+- `worksheet-mini-app/index.html` — `todayLocalIso`, `loadDataFromAPI`, `createInvoiceFromContract`, `generateInvoiceFromSchedule`, formulaire facture, `renderInvoiceDetailHeader`, `renderInvoices`/`INVOICES_COLUMNS`/`COL_DEFS`/`DEFAULT_COLS`, `mapInvoiceToApi`, `syncStateToAPI`, `fieldLabelMap`/`inputTypeMap`, `generateInvoicePdf`
+- `USER_GUIDE.md` (+ `USER_GUIDE.pdf`)
+
+---
+
 **Document Version**: 1.0  
 **Last Updated**: October 2026  
 **Next Review**: December 2026

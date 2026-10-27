@@ -349,6 +349,7 @@ Pour les contrats long terme, les factures sont générées à la demande depuis
    - **Client**
    - **Libellé** (ex: "Facture additionnelle")
    - **Devise**
+   - **Date de facture** (pré-remplie avec la date du jour, modifiable) : c'est la date imprimée en haut à droite du PDF de la facture
    - **Date d'échéance**
    - **RIB** : choisir le compte bancaire affiché sur la facture — **RIB n°1** ou **RIB n°2** (le RIB n°2 n'apparaît que s'il est configuré dans Paramètres → Coordonnées légales, voir section [Paramètres](#paramètres)). Le RIB choisi est **figé** sur la facture, même si les coordonnées bancaires sont modifiées plus tard dans les paramètres.
 3. **Lignes de facturation** (1 ligne = 1 contrat/véhicule) :
@@ -362,8 +363,10 @@ Pour les contrats long terme, les factures sont générées à la demande depuis
 Cliquer sur le bouton **"Facture"** d'une ligne pour ouvrir la fiche détaillée. La modale affiche :
 
 **Pavé entête** (lecture par défaut) :
-- Client, contrat, libellé, date d'échéance, statut, totaux HT/TTC, montant réglé, solde dû, RIB.
-- Bouton **"✏ Modifier entête"** → les champs passent en mode saisie dans le même pavé (sans fenêtre secondaire) : Libellé, Échéance, Statut, RIB. Bouton **"✓ Enregistrer"** sauvegarde. **"✗ Annuler"** revient en lecture.
+- Client, contrat, libellé, date de facture, date d'échéance, statut, totaux HT/TTC, montant réglé, solde dû, RIB.
+- Bouton **"✏ Modifier entête"** → les champs passent en mode saisie dans le même pavé (sans fenêtre secondaire) : Libellé, Date de facture, Échéance, Statut, RIB. Bouton **"✓ Enregistrer"** sauvegarde. **"✗ Annuler"** revient en lecture.
+
+> **Date de facture** : elle prend automatiquement **la date du jour de génération** de la facture (clic sur "Créer une facture" depuis un contrat, ou sur "Générer la facture" depuis l'échéancier), et reste **modifiable** dans l'entête. Elle est indépendante de la **période de location** facturée et de l'**échéance** (qui ne changent pas). Sur les anciennes factures créées avant cette évolution, la date de facture est vide ("-") et le PDF continue d'afficher l'échéance, jusqu'à ce que vous en saisissiez une.
 
 **Grille des lignes de facturation** :
 - Chaque ligne affiche : Contrat/Véhicule, Début de période, Jours, Montant HT, TVA, Taxe journalière, Montant TTC, bouton **✏** (modifier) et bouton **✕** (supprimer).

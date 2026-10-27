@@ -45,7 +45,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     if (!invoiceNumber && status !== 'brouillon') {
       invoiceNumber = await nextSequenceNumber('invoices');
     }
-    const body = stampCreate({ ...invoiceBody, id, status, invoice_number: invoiceNumber, lines: [] }, req);
+    const invoiceDate = invoiceBody.invoice_date || new Date().toISOString().slice(0, 10);
+    const body = stampCreate({ ...invoiceBody, id, status, invoice_number: invoiceNumber, invoice_date: invoiceDate, lines: [] }, req);
     await global.db.post('/invoices', body, { headers: { Prefer: 'resolution=merge-duplicates' } });
 
     // Insert each line into invoice_lines table (BR21)
