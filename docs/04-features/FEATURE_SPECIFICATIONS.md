@@ -1277,6 +1277,8 @@ Les lignes de contrat au statut `brouillon` (contrat non confirmé, 9.3) ne sont
 - **Frontend** : `state.invoiceLines` chargé dans `loadDataFromAPI`. `renderInvoiceDetailLines` préfère `state.invoiceLines`, repli sur JSONB pour les anciennes factures. L'ouverture du modal de détail d'une facture ancienne (JSONB) migre automatiquement ses lignes en `invoice_lines` (migration lazy on first open).
 - **Facture sans ligne interdite** : `POST /invoices` retourne 400 si aucune ligne transmise. `DELETE /invoice-lines/:id` retourne 422 si suppression de la dernière ligne.
 - **PDF** : `generateInvoicePdf` lit `state.invoiceLines` (repli JSONB pour les anciennes factures non encore migrées).
+- **Cohérence véhicule à la modification d'une ligne** : la désignation d'une ligne de facture est recalculée depuis le véhicule choisi, et `contract_line_id` n'est conservé que s'il correspond au contrat et au véhicule sélectionnés. Sur les lignes de contrat et de devis, la désignation est enregistrée avec la modification (champ vidé → marque + modèle du véhicule).
+- **Libellé automatique** : un libellé de la forme « Loyer <mois> <année> — <plaques> » (issu de l'échéancier) est recalculé à chaque ajout, modification ou suppression de ligne ; tout autre libellé (saisi à la main, « Facture – … ») n'est pas modifié. Le PDF imprime la plaque enregistrée sur la ligne de facture, même si le véhicule de la ligne de contrat a changé depuis.
 - **`demo/reset`** : `invoice_lines` inclus dans le body envoyé à `/demo/reset` et inséré après les `invoices` dans `demo.routes.ts`.
 
 ### 9.5 Sélection du RIB à la facturation (BR22) — ✅ Implémenté (Phase 1A)

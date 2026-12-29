@@ -186,6 +186,9 @@
 - [ ] **Dates → recalcul automatique** : modifier la date de début ou fin → durée recalculée, total de ligne recalculé depuis le tarif de l'unité active
 - [ ] **Pas de reset au clavier** : taper un montant à plusieurs chiffres dans le champ actif → la valeur s'accumule correctement, sans revenir à un seul chiffre
 - [ ] **409 sur modification** : modifier les dates d'une ligne de façon à créer un chevauchement → message rouge inline, modification annulée
+- [ ] **Désignation après changement de véhicule** : ligne existante → ✎ → choisir un autre véhicule → ✓ → F5 → la désignation affichée (contrat et PDF) est celle du nouveau véhicule
+- [ ] **Désignation saisie ou vidée** : saisir une désignation libre → ✓ → F5 → conservée ; vider le champ → ✓ → F5 → marque + modèle du véhicule
+- [ ] **Devis** : mêmes deux scénarios sur une ligne de devis → même résultat
 
 ### UC-CTR-4bis : Durée d'une ligne long terme (sans heures, dernier jour inclus)
 **En tant qu'agent**, je veux que la durée affichée sur une ligne de contrat long terme corresponde au nombre de jours réellement facturés, sans tenir compte des heures.
@@ -322,6 +325,12 @@
 - [ ] **Ajouter une ligne** : cliquer "+ Ajouter une ligne" → ligne inline bleue apparaît ; saisir Contrat + Jours + HT → TVA/Taxe/TTC calculés en temps réel → ✓ → ligne sauvegardée via `POST /invoice-lines`, totaux de la facture recalculés, ligne apparaît dans la grille
 - [ ] **Modifier une ligne** : cliquer ✏ sur une ligne → ligne passe en mode édition (fond ambré) avec tous les champs éditables (dont le sélecteur Véhicule) ; modifier le montant HT → TTC recalculé ; ✓ → `PUT /invoice-lines/:id`, totaux mis à jour, grille rafraîchie
 - [ ] **Sélectionner un véhicule en édition (ligne libre)** : éditer une ligne sans contrat associé → choisir un véhicule dans le sélecteur → ✓ → `car_plate`/`designation` de la ligne persistés ; régénérer le PDF → plaque et désignation du véhicule choisi affichées (pas de fallback générique "Véhicule")
+- [ ] **Changer le contrat ou le véhicule d'une ligne** : ✏ → choisir un autre contrat et véhicule → ✓ → F5 → plaque et désignation du véhicule choisi, `contract_line_id` rattaché à la ligne du nouveau contrat (vide si ce contrat n'a pas ce véhicule)
+- [ ] **Réparer une ligne incohérente** : ligne affichant une désignation d'un autre véhicule que sa plaque → ✏ → ✓ sans rien changer → désignation recalculée depuis la plaque
+- [ ] **Sélecteur de contrat** : les options affichent le numéro de contrat (CTR…), pas l'identifiant interne
+- [ ] **Libellé issu de l'échéancier** : facture « Loyer <mois> <année> — <plaques> » → modifier, ajouter ou supprimer une ligne → F5 → le libellé reprend le mois de la première période et les plaques des lignes
+- [ ] **Libellé saisi à la main** : remplacer le libellé via « Modifier entête » puis modifier une ligne → libellé inchangé
+- [ ] **PDF, plaque de la ligne** : véhicule d'une ligne de contrat remplacé après facturation → régénérer le PDF → la plaque imprimée reste celle de la ligne de facture
 - [ ] **Supprimer une ligne (non dernière)** : cliquer ✕ sur une ligne quand la facture en a 2+ → confirmation → `DELETE /invoice-lines/:id` → ligne retirée, totaux recalculés
 - [ ] **Supprimer la dernière ligne** : cliquer ✕ sur la seule ligne d'une facture → message d'erreur "Une facture doit avoir au moins une ligne.", ligne conservée
 - [ ] **Persistance** : fermer le modal, rouvrir → les modifications sont toujours présentes (rechargement API au close du modal)

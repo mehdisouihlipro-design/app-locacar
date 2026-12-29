@@ -373,6 +373,7 @@ Cliquer sur le bouton **"Facture"** d'une ligne pour ouvrir la fiche détaillée
 - Le pied de tableau récapitule les totaux + timbre fiscal ; ils sont recalculés automatiquement après chaque ajout, modification ou suppression de ligne.
 - **Ajouter une ligne** : cliquer **"+ Ajouter une ligne"** → une ligne bleue apparaît dans le tableau. Renseigner le contrat, la date de début, les jours et le montant HT (le TTC se calcule dans l'autre sens, et inversement). Cliquer **✓** pour valider, **✗** pour annuler.
 - **Modifier une ligne** : cliquer **✏** → la ligne passe en mode édition (fond ambré) avec tous les champs modifiables. Valider avec **✓**.
+- **Libellé de la facture** : un libellé issu de l'échéancier (« Loyer <mois> <année> — <plaques> ») se met à jour tout seul quand vous ajoutez, modifiez ou supprimez une ligne. Un libellé que vous avez saisi vous-même n'est jamais modifié.
 - **Supprimer une ligne** : cliquer **✕** → confirmation requise. ⚠️ La suppression est **bloquée si c'est la dernière ligne** de la facture (une facture doit toujours avoir au moins une ligne).
 
 > **Note sur les anciennes factures** : les factures créées avant la mise à jour BR21 affichent leurs lignes normalement. Lors de la première ouverture du modal, elles sont automatiquement migrées vers le nouveau stockage relationnel — l'opération est transparente et n'affecte pas les données.

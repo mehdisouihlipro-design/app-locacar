@@ -7020,7 +7020,8 @@
           const contractLineDesignation = contractLine && contractLine.designation && String(contractLine.designation).trim()
             ? String(contractLine.designation).trim() : "";
           const lineDesignation = safe(storedDesignation || contractLineDesignation || getCarDesignation(lineCar) || "Véhicule");
-          const linePlate = safe((lineCar && lineCar.plate) || line.carPlate || (contractLine && contractLine.carPlate) || "-");
+          // La plaque enregistrée sur la ligne fait foi : le véhicule de la ligne de contrat a pu changer depuis.
+          const linePlate = safe(line.carPlate || (lineCar && lineCar.plate) || (contractLine && contractLine.carPlate) || "-");
           // Dates : stockées sur la ligne > dates de la ligne de contrat (si la ligne couvre tout le contrat) > calculées depuis la date de début (jour de début inclus)
           const displayStart = line.periodStart || (contractLine && contractLine.periodStart) || invoice.periodStart || "";
           const displayDays = Number(line.days || 0);
@@ -13497,7 +13498,7 @@ ${mainPagesHtml}
       const rateType = quote?.rateType || "daily";
       const isShortTermQ = !quote || quote.type === "court";
       const carId       = byId("qleqCar").value;
-      const designation = (byId("qleqDesig") ? byId("qleqDesig").value : "") || "";
+      const typedDesignation = (byId("qleqDesig")?.value || "").trim();
       const startStr = byId("qleqStart").value, endStr = byId("qleqEnd").value;
       const rate      = rateType === "monthly" ? Number(byId("qleqMonthlyHt").value  || 0) : Number(byId("qleqDailyHt").value  || 0);
       const rateTtc   = rateType === "monthly" ? Number(byId("qleqMonthlyTtc").value || 0) : Number(byId("qleqDailyTtc").value || 0);
@@ -13512,13 +13513,14 @@ ${mainPagesHtml}
       if (amountHt <= 0) { errDiv.textContent = "Montant requis (> 0)"; errDiv.style.display = ""; return; }
       // Le contrôle de chevauchement (BR19) ne s'applique pas aux devis avant validation (BR27)
       const car = state.cars.find(c => c.id === carId);
+      const designation = typedDesignation || (car ? (((car.brand || "") + " " + (car.model || "")).replace(/\s+/g, " ").trim()) : "");
       const pickupTime = isShortTermQ ? (byId("qleqPickup")?.value || null) : null;
       const returnTime = isShortTermQ ? (byId("qleqReturn")?.value || null) : null;
       const { days, months } = calcLineDuration(startStr, endStr, pickupTime, returnTime, !isShortTermQ);
       const saveBtn = byId("qleqSaveBtn");
       saveBtn.disabled = true; saveBtn.textContent = "…";
       const result = await apiPutWithError(`/quote-lines/${lineId}`, {
-        car_id: carId, car_plate: car ? car.plate : "",
+        car_id: carId, car_plate: car ? car.plate : "", designation,
         period_start: startStr, period_end: endStr, days, months,
         pickup_time: pickupTime, return_time: returnTime,
         rate, rate_currency: "TND",
@@ -14411,7 +14413,7 @@ ${mainPagesHtml}
       if (!tr) return;
 
       const contractOpts = state.contracts
-        .map(c => `<option value="${safe(c.id)}"${String(c.id) === String(line.contractId || "") ? " selected" : ""}>${safe(c.id)} &mdash; ${safe(c.customerName)}</option>`).join("");
+        .map(c => `<option value="${safe(c.id)}"${String(c.id) === String(line.contractId || "") ? " selected" : ""}>${safe(c.contractNumber || c.id)} &mdash; ${safe(c.customerName)}</option>`).join("");
       const existingCar = line.carPlate ? state.cars.find(c => c.plate === line.carPlate) : null;
       const carOpts = state.cars
         .map(car => `<option value="${safe(car.id)}"${existingCar && String(existingCar.id) === String(car.id) ? " selected" : ""}>${safe(car.plate)} — ${safe(car.model || car.brand || '')}</option>`).join("");
@@ -14509,18 +14511,23 @@ ${mainPagesHtml}
       const carId = carSelVal || (contract ? contract.carId : null);
       const car = carId ? state.cars.find(c => String(c.id) === String(carId)) : null;
       const bd       = computeLineBreakdown(amountHt, days);
-      // preserve contract-line dates/designation when available
+      // Le lien vers la ligne de contrat n'est conservé que s'il correspond toujours au contrat
+      // ET au véhicule choisis — sinon on rattache la ligne du nouveau contrat (ou aucune),
+      // pour ne pas reprendre la désignation ou les dates de l'ancien véhicule.
       const existingLine = (state.invoiceLines || [])[lineIdx] || {};
-      const existingContractLineId = existingLine.contractLineId || null;
-      const existingContractLine = existingContractLineId ? (state.contractLines || []).find(cl => cl.id === existingContractLineId) : null;
-      const periodEnd = resolveLineEndDate(existingContractLine, periodStart, days);
-      const getCarDesignation = (c) => c ? (((c.brand || "") + " " + (c.model || "")).trim() || "") : "";
-      const lineDesignation = existingContractLine && existingContractLine.designation && String(existingContractLine.designation).trim()
-        ? existingContractLine.designation
-        : getCarDesignation(car);
+      const matchesSelection = (cl) => cl.contractId === contractId && (!car || cl.carId === car.id);
+      const contractLine = (state.contractLines || []).find(cl => cl.id === existingLine.contractLineId && matchesSelection(cl))
+        || (state.contractLines || []).find(matchesSelection) || null;
+      const contractLineId = contractLine ? contractLine.id : null;
+      const periodEnd = resolveLineEndDate(contractLine, periodStart, days);
+      // La désignation décrit toujours le véhicule affiché sur la ligne.
+      const lineDesignation = car
+        ? (((car.brand || "") + " " + (car.model || "")).replace(/\s+/g, " ").trim())
+        : (contractLine?.designation || "");
       const linePlate = car ? (car.plate || "") : (contract ? (contract.carPlate || "") : "");
       const result = await apiPutWithError(`/invoice-lines/${lineId}`, {
         contract_id: contractId || null,
+        contract_line_id: contractLineId,
         car_plate:   linePlate,
         designation: lineDesignation,
         amount_original: amountHt, currency: "TND",
@@ -14531,6 +14538,7 @@ ${mainPagesHtml}
       state.invoiceLines[lineIdx] = {
         ...state.invoiceLines[lineIdx],
         contractId: contractId || null,
+        contractLineId,
         carPlate: linePlate,
         designation: lineDesignation,
         amountOriginal: amountHt, currency: "TND",
@@ -14556,7 +14564,24 @@ ${mainPagesHtml}
       renderInvoices();
     };
 
+    // Le libellé issu de l'échéancier (« Loyer <mois> <année> — <plaques> ») suit les lignes.
+    // Un libellé saisi à la main n'est jamais modifié.
+    async function syncInvoiceAutoLabel(invoice) {
+      if (!/^Loyer \p{L}+ \d{4}( — [^\s,]+(, [^\s,]+)*)?$/u.test(invoice.label || "")) return;
+      const lines = (state.invoiceLines || []).filter(l => l.invoiceId === String(invoice.id));
+      const firstStart = lines.map(l => l.periodStart).filter(Boolean).sort()[0];
+      if (!firstStart) return;
+      const month = new Date(`${firstStart}T00:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+      const plates = [...new Set(lines.map(l => l.carPlate).filter(Boolean))].join(", ");
+      const label = `Loyer ${month}${plates ? " — " + plates : ""}`;
+      if (label === invoice.label) return;
+      const res = await apiPutWithError(`/invoices/${invoice.id}`, { label });
+      if (!res.ok) { alert(`Ligne enregistrée, mais le libellé de la facture n'a pas été mis à jour : ${res.errorMsg}`); return; }
+      invoice.label = label;
+    }
+
     async function saveInvoiceLinesTotals(invoice) {
+      await syncInvoiceAutoLabel(invoice);
       // Les routes /invoice-lines (POST/PUT/DELETE) recalculent déjà les totaux de
       // l'entête côté backend (recalcInvoiceTotals) à chaque mutation de ligne. Recalculer
       // à nouveau ici en local puis PUT par-dessus créait un double calcul divergent —
@@ -14588,7 +14613,7 @@ ${mainPagesHtml}
       tr.style.cssText = "background:#f0f7ff;border-top:2px solid #2f6bff;";
 
       const contractOpts = state.contracts
-        .map(c => `<option value="${safe(c.id)}">${safe(c.id)} &mdash; ${safe(c.customerName)}</option>`).join("");
+        .map(c => `<option value="${safe(c.id)}">${safe(c.contractNumber || c.id)} &mdash; ${safe(c.customerName)}</option>`).join("");
       const carOpts = state.cars
         .map(car => `<option value="${safe(car.id)}">${safe(car.plate)} — ${safe(car.model || car.brand || '')}</option>`).join("");
 
@@ -17182,7 +17207,7 @@ ${mainPagesHtml}
 
     async function saveContractLineEdit(contractId, lineId, tr) {
       const carId = tr.querySelector("#cleCar").value;
-      const designation = (tr.querySelector("#cleDesig") ? tr.querySelector("#cleDesig").value : "") || "";
+      const typedDesignation = (tr.querySelector("#cleDesig")?.value || "").trim();
       const periodStart = tr.querySelector("#cleStart").value;
       const periodEnd   = tr.querySelector("#cleEnd").value;
       const ctrForEdit = state.contracts.find(c => c.id === contractId);
@@ -17199,11 +17224,13 @@ ${mainPagesHtml}
       const saveBtn = tr.querySelector("#cleSaveBtn");
       saveBtn.disabled = true; saveBtn.textContent = "…";
       const car = state.cars.find(c => c.id === carId);
+      // Champ vidé → désignation reprise du véhicule, comme à la création de la ligne.
+      const designation = typedDesignation || (car ? (((car.brand || "") + " " + (car.model || "")).replace(/\s+/g, " ").trim()) : "");
       const pickupTime = tr.querySelector("#clePickupTime")?.value || null;
       const returnTime = tr.querySelector("#cleReturnTime")?.value || null;
       const { days, months } = calcLineDuration(periodStart, periodEnd, pickupTime, returnTime, !isShortTermEdit);
       const result = await apiPutWithError(`/contract-lines/${lineId}`, {
-        car_id: carId, car_plate: car ? car.plate : "",
+        car_id: carId, car_plate: car ? car.plate : "", designation,
         period_start: periodStart, period_end: periodEnd, days, months,
         pickup_time: pickupTime, return_time: returnTime,
         rate, amount_ht: amountHt, vat_amount: vatAmount, amount_ttc: amountTtc, amount_tnd: amountTtc,
