@@ -14564,24 +14564,35 @@ ${mainPagesHtml}
       renderInvoices();
     };
 
-    // Le libellé issu de l'échéancier (« Loyer <mois> <année> — <plaques> ») suit les lignes.
-    // Un libellé saisi à la main n'est jamais modifié.
-    async function syncInvoiceAutoLabel(invoice) {
-      if (!/^Loyer \p{L}+ \d{4}( — [^\s,]+(, [^\s,]+)*)?$/u.test(invoice.label || "")) return;
+    // Après une modification des lignes, l'entête les suit :
+    //  - contrat : quand toutes les lignes portent le même contrat, du même client ;
+    //  - libellé : seulement celui issu de l'échéancier (« Loyer <mois> <année> — <plaques> »),
+    //    jamais un libellé saisi à la main.
+    async function syncInvoiceHeaderFromLines(invoice) {
       const lines = (state.invoiceLines || []).filter(l => l.invoiceId === String(invoice.id));
+      if (!lines.length) return;
+      const body = {}, local = {};
+      const sameClient = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+      const contractId = lines[0].contractId;
+      if (contractId && contractId !== invoice.contractId && lines.every(l => l.contractId === contractId)
+          && sameClient(state.contracts.find(c => c.id === contractId)?.customerName, invoice.customerName)) {
+        body.contract_id = local.contractId = contractId;
+      }
       const firstStart = lines.map(l => l.periodStart).filter(Boolean).sort()[0];
-      if (!firstStart) return;
-      const month = new Date(`${firstStart}T00:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-      const plates = [...new Set(lines.map(l => l.carPlate).filter(Boolean))].join(", ");
-      const label = `Loyer ${month}${plates ? " — " + plates : ""}`;
-      if (label === invoice.label) return;
-      const res = await apiPutWithError(`/invoices/${invoice.id}`, { label });
-      if (!res.ok) { alert(`Ligne enregistrée, mais le libellé de la facture n'a pas été mis à jour : ${res.errorMsg}`); return; }
-      invoice.label = label;
+      if (firstStart && /^Loyer \p{L}+ \d{4}( — [^\s,]+(, [^\s,]+)*)?$/u.test(invoice.label || "")) {
+        const month = new Date(`${firstStart}T00:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+        const plates = [...new Set(lines.map(l => l.carPlate).filter(Boolean))].join(", ");
+        const label = `Loyer ${month}${plates ? " — " + plates : ""}`;
+        if (label !== invoice.label) body.label = local.label = label;
+      }
+      if (!Object.keys(body).length) return;
+      const res = await apiPutWithError(`/invoices/${invoice.id}`, body);
+      if (!res.ok) { alert(`Ligne enregistrée, mais l'entête de la facture n'a pas été mis à jour : ${res.errorMsg}`); return; }
+      Object.assign(invoice, local);
     }
 
     async function saveInvoiceLinesTotals(invoice) {
-      await syncInvoiceAutoLabel(invoice);
+      await syncInvoiceHeaderFromLines(invoice);
       // Les routes /invoice-lines (POST/PUT/DELETE) recalculent déjà les totaux de
       // l'entête côté backend (recalcInvoiceTotals) à chaque mutation de ligne. Recalculer
       // à nouveau ici en local puis PUT par-dessus créait un double calcul divergent —

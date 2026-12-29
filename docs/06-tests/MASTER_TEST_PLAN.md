@@ -330,6 +330,7 @@
 - [ ] **Sélecteur de contrat** : les options affichent le numéro de contrat (CTR…), pas l'identifiant interne
 - [ ] **Libellé issu de l'échéancier** : facture « Loyer <mois> <année> — <plaques> » → modifier, ajouter ou supprimer une ligne → F5 → le libellé reprend le mois de la première période et les plaques des lignes
 - [ ] **Libellé saisi à la main** : remplacer le libellé via « Modifier entête » puis modifier une ligne → libellé inchangé
+- [ ] **Contrat de l'entête** : toutes les lignes passées sur un autre contrat du même client → F5 → entête et liste des factures affichent ce contrat ; lignes sur plusieurs contrats, ou contrat d'un autre client → contrat de l'entête inchangé
 - [ ] **PDF, plaque de la ligne** : véhicule d'une ligne de contrat remplacé après facturation → régénérer le PDF → la plaque imprimée reste celle de la ligne de facture
 - [ ] **Supprimer une ligne (non dernière)** : cliquer ✕ sur une ligne quand la facture en a 2+ → confirmation → `DELETE /invoice-lines/:id` → ligne retirée, totaux recalculés
 - [ ] **Supprimer la dernière ligne** : cliquer ✕ sur la seule ligne d'une facture → message d'erreur "Une facture doit avoir au moins une ligne.", ligne conservée
